@@ -10,7 +10,7 @@
 - **Nombre:** php-ddd-base
 - **Descripción:** base/MVP de backend PHP 7.4 + Slim 4 + DDD liviano, con CMS (login + CRUD de páginas) y sitio público (home / about / contact).
 - **Estado:** prototipo funcional (se usa como plantilla para forks).
-- **Repositorio:** _(pendiente de subir a GitHub)_
+- **Repositorio:** https://github.com/gibanez/php-ddd-base (público)
 
 ## Stack
 
@@ -78,7 +78,7 @@ Rutas de salud: `GET /api/ping`.
 
 ## Pendientes
 
-- [ ] Subir el repo a GitHub y marcarlo como template.
+- [ ] Marcar el repo como template en GitHub (Settings → Template repository).
 - [ ] Agregar tests de integración HTTP (hoy hay tests de dominio/aplicación con Pest).
 - [ ] Sumar un módulo de usuarios/administradores con CRUD (hoy el admin solo se siembra).
 - [ ] Reemplazar el front vanilla por Astro/Vue si el proyecto lo requiere.

@@ -7,49 +7,78 @@
 
 ## Identidad
 
-- **Nombre:** _(completar)_
-- **Descripción:** _(qué hace, para quién)_
-- **Estado:** _(prototipo / en desarrollo / producción)_
-- **Repositorio:** _(URL de GitHub/GitLab)_
+- **Nombre:** php-ddd-base
+- **Descripción:** base/MVP de backend PHP 7.4 + Slim 4 + DDD liviano, con CMS (login + CRUD de páginas) y sitio público (home / about / contact).
+- **Estado:** prototipo funcional (se usa como plantilla para forks).
+- **Repositorio:** _(pendiente de subir a GitHub)_
 
 ## Stack
 
-- **PHP:** _(versión)_
-- **Base de datos:** _(SQLite / MySQL / …)_
-- **Frontends:** _(ninguno / Vue 3 + PrimeVue / Astro / …)_
-- **Hosting / deploy:** _(InfinityFree / VPS / XAMPP local / …)_
+- **PHP:** objetivo 7.4 (`config.platform` en `composer.json`); probado localmente en PHP 8.5.
+- **Base de datos:** SQLite (`storage/database.sqlite`), migrada con Phinx.
+- **Frontends:** HTML + CSS + JS sin build (sitio en `public/`, CMS en `public/admin/`).
+- **Hosting / deploy:** `php -S localhost:9980 -t public` para desarrollo; Apache con `public/.htaccess` para producción.
 
 ## Módulos
 
 | Módulo | Ruta base | Entidad principal | Estado |
 | --- | --- | --- | --- |
-| _Auth_ | `/api/auth` | – | _pendiente_ |
-| _…_ | _…_ | _…_ | _…_ |
+| `Auth` | `POST /api/auth/login` | – | listo (JWT HS256) |
+| `Admin` | – | `Admin` | listo (repositorio + seed) |
+| `Page` | `/api/pages` (protegido) y `/api/public/pages/{slug}` | `Page` | listo (CRUD + lectura pública) |
+| `Inquiry` | `POST /api/inquiries` y `GET /api/inquiries` (protegido) | `Inquiry` | listo |
+
+Rutas de salud: `GET /api/ping`.
 
 ## Autenticación
 
-_(cómo se autentica: JWT, quién emite el token, qué rutas protege, dónde se guarda en el front)_
+- `POST /api/auth/login` recibe `{ email, password }` y devuelve `{ token, admin }`.
+- Token JWT HS256 firmado con `JWT_SECRET`, con `sub` = id del admin y vencimiento `JWT_TTL`.
+- `JwtAuthMiddleware` protege las rutas de escritura de `Page` y el listado de `Inquiry`.
+- El CMS guarda el token en `localStorage` (`cms_token`) y lo manda como `Authorization: Bearer …`.
+- Usuario semilla de desarrollo: `admin@example.com` / `admin1234`.
 
 ## Frontends / apps
 
-_(si hay apps separadas: rutas, build, cómo consumen la API, dónde compilan)_
+- **Sitio** (`src/Apps/Site/Infrastructure/Views`): `home.html`, `about.html`, `contact.html`, servidos por `SiteController`. Home carga `GET /api/public/pages/home`; el contacto hace `POST /api/inquiries`.
+- **CMS** (`public/admin/`): página estática con `admin.js`. Login, listado, alta/edición y borrado de páginas.
+- Assets del sitio en `public/assets/` (`site.css`, `site.js`).
 
 ## Base de datos y migraciones propias
 
-_(decisiones de esquema, FKs, datos semilla, migraciones particulares, cómo se migra en el deploy)_
+- `admins`: `id` (UUID), `name`, `email` único, `password_hash`, `status`.
+- `pages`: `id` (UUID), `slug` único, `title`, `body`, `status`.
+- `inquiries`: `id` (UUID), `name`, `email`, `message`, `created_at`.
+- Semillas: un admin de desarrollo y las páginas `home`, `about`, `contact`.
+- Comandos: `vendor/bin/phinx migrate`, `vendor/bin/phinx rollback`, `vendor/bin/phinx status`.
 
 ## Decisiones y patrones propios
 
-_(cosas que este proyecto hizo distinto de la base: módulos extra, patrones nuevos, excepciones a las reglas. Si el patrón es reutilizable, conviene subirlo también a `AGENTS.md`.)_
+- El CMS es **vanilla JS** a propósito: cero build, se abre en `/admin/` y consume la API con `fetch`.
+- El sitio también es estático salvo la home, que se hidrata desde la API.
+- El slug se normaliza en el controller (`strtolower`, espacios → `-`, solo `[a-z0-9-]`).
+- `Page::STATUS_ACTIVE` / `STATUS_INACTIVE`; la ruta pública devuelve 404 si la página está inactiva.
+- `ext-sodium` se declara en `config.platform` de Composer porque el PHP local no la trae; HS256 no la usa.
 
 ## Deploy
 
-_(pasos concretos: build, qué se sube, qué no, cómo se actualiza la base, variables de entorno)_
+1. `composer install --no-dev --optimize-autoloader` (con `--ignore-platform-req=ext-sodium` si hiciera falta).
+2. Apuntar el document root a `public/` (o usar el `.htaccess` raíz descripto en `AGENTS.md`).
+3. Generar `.env` con `JWT_SECRET` propio y `APP_DEBUG=false`.
+4. Subir `storage/database.sqlite` ya migrado (o correr `phinx migrate` en el server).
 
 ## Gotchas
 
-_(trampas conocidas de este proyecto: puertos, rutas, encoding, límites del hosting, etc.)_
+- `lcobucci/jwt 4.3`: `ValidAt` recibe un `Lcobucci\Clock\Clock`, no un `DateTimeImmutable`; usar `new ValidAt(SystemClock::fromUTC())`.
+- En el PHP local de esta máquina falta `ext-zip`: Composer cae a clonar cada paquete (lento). Correr `php -d extension=zip C:\composer\composer.phar install` o habilitar `extension=zip` en el `php.ini`.
+- `php -S` no lee `.htaccess`: las rutas caen al `index.php` por el fallback del servidor embebido.
+- El sitio vive en `public/`; el CMS en `public/admin/`. No moverlos sin ajustar las rutas de los assets.
+- `APP_DEBUG=true` muestra el detalle de las excepciones: apagarlo en producción.
+- Si se cambia el usuario semilla, actualizar también la leyenda del login del CMS.
 
 ## Pendientes
 
-- [ ] _(…)_
+- [ ] Subir el repo a GitHub y marcarlo como template.
+- [ ] Agregar tests de integración HTTP (hoy hay tests de dominio/aplicación con Pest).
+- [ ] Sumar un módulo de usuarios/administradores con CRUD (hoy el admin solo se siembra).
+- [ ] Reemplazar el front vanilla por Astro/Vue si el proyecto lo requiere.

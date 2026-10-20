@@ -15,6 +15,10 @@ OpenCode **no lee `CLAUDE.md`**: lee **`AGENTS.md`**. Por eso las convenciones g
 | `opencode.jsonc` | Le dice a OpenCode que cargue `proyect.md` además de `AGENTS.md`. | No. |
 | `README.md` | Este documento. | No. |
 | `.gitignore` | Ignora `vendor/`, `.env`, `storage/*.sqlite`, builds, etc. | No. |
+| `composer.json` | Dependencias (Slim 4, PHP-DI 6, Phinx, lcobucci/jwt, Pest). | No. |
+| `public/` | Entry point de Slim, sitio, CMS y assets. | No. |
+| `src/Apps/` | API (`Auth`, `Admin`, `Page`, `Inquiry`) y sitio. | No. |
+| `database/migrations/` | Esquema y semillas (admin y páginas). | No. |
 
 ### Regla de oro
 
@@ -27,6 +31,45 @@ OpenCode **no lee `CLAUDE.md`**: lee **`AGENTS.md`**. Por eso las convenciones g
 2. `<proyecto>/AGENTS.md`: se carga solo.
 3. `<proyecto>/opencode.jsonc` → `"instructions": ["proyect.md"]`: carga la doc del proyecto.
 4. `AGENTS.md` anidados en subcarpetas: se cargan cuando el agente lee esa zona.
+
+## Correr el MVP (local)
+
+Requisitos: PHP 8.x (el objetivo del código es 7.4), Composer y las extensiones `pdo_sqlite`, `mbstring`, `openssl`.
+
+```powershell
+cd C:\Users\German\Documents\php-ddd-base
+composer install
+Copy-Item .env.example .env      # y generá un JWT_SECRET de 64 hex
+vendor/bin/phinx migrate
+php -S localhost:9980 -t public
+```
+
+Luego abrí:
+
+| URL | Qué es |
+| --- | --- |
+| `http://localhost:9980/` | Home (contenido desde el CMS) |
+| `http://localhost:9980/about` | About us |
+| `http://localhost:9980/contact` | Contacto (guarda en `inquiries`) |
+| `http://localhost:9980/admin/` | CMS — `admin@example.com` / `admin1234` |
+| `http://localhost:9980/api/ping` | Health check |
+
+### Rutas de la API
+
+| Método | Ruta | Auth |
+| --- | --- | --- |
+| `GET` | `/api/ping` | público |
+| `POST` | `/api/auth/login` | público |
+| `GET` | `/api/public/pages/{slug}` | público |
+| `GET` | `/api/pages` | JWT |
+| `GET` | `/api/pages/{id}` | JWT |
+| `POST` | `/api/pages` | JWT |
+| `PUT` | `/api/pages/{id}` | JWT |
+| `DELETE` | `/api/pages/{id}` | JWT |
+| `POST` | `/api/inquiries` | público |
+| `GET` | `/api/inquiries` | JWT |
+
+Tests: `vendor/bin/pest`.
 
 ## Crear un proyecto desde esta base
 

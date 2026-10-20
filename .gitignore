@@ -17,8 +17,7 @@
 *.zip
 *.rar
 
-# Builds de frontend (si se agregan apps)
-/public/admin/
+# Builds de frontend (si se agregan apps con build)
 /public/_astro/
 
 # Herramientas

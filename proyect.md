@@ -8,14 +8,14 @@
 ## Identidad
 
 - **Nombre:** php-ddd-base
-- **Descripción:** base/MVP de backend PHP 7.4 + Slim 4 + DDD liviano, con CMS (login + CRUD de páginas) y sitio público (home / about / contact).
+- **Descripción:** base/MVP de backend PHP 8.2 + Slim 4 + DDD liviano, con CMS (login + CRUD de páginas) y sitio público (home / about / contact), con MySQL.
 - **Estado:** prototipo funcional (se usa como plantilla para forks).
 - **Repositorio:** https://github.com/gibanez/php-ddd-base (público)
 
 ## Stack
 
-- **PHP:** objetivo 7.4 (`config.platform` en `composer.json`); probado localmente en PHP 8.5.
-- **Base de datos:** SQLite (`storage/database.sqlite`), migrada con Phinx.
+- **PHP:** 8.2+ (definido en `composer.json`).
+- **Base de datos:** MySQL 8+ (`DB_*` en `.env`), migrada con Phinx.
 - **Frontends:** HTML + CSS + JS sin build (sitio en `public/`, CMS en `public/admin/`).
 - **Hosting / deploy:** `php -S localhost:9980 -t public` para desarrollo; Apache con `public/.htaccess` para producción.
 
@@ -62,19 +62,20 @@ Rutas de salud: `GET /api/ping`.
 
 ## Deploy
 
-1. `composer install --no-dev --optimize-autoloader` (con `--ignore-platform-req=ext-sodium` si hiciera falta).
-2. Apuntar el document root a `public/` (o usar el `.htaccess` raíz descripto en `AGENTS.md`).
-3. Generar `.env` con `JWT_SECRET` propio y `APP_DEBUG=false`.
-4. Subir `storage/database.sqlite` ya migrado (o correr `phinx migrate` en el server).
+1. `composer install --no-dev --optimize-autoloader`.
+2. Apuntar el document root a `public/` (o usar el `.htaccess` raíz descrito en `AGENTS.md`).
+3. Generar `.env` con credenciales MySQL, `JWT_SECRET` propio y `APP_DEBUG=false`.
+4. Crear la base de datos y correr `vendor/bin/phinx migrate` en el server.
+
 
 ## Gotchas
 
-- `lcobucci/jwt 4.3`: `ValidAt` recibe un `Lcobucci\Clock\Clock`, no un `DateTimeImmutable`; usar `new ValidAt(SystemClock::fromUTC())`.
-- En el PHP local de esta máquina falta `ext-zip`: Composer cae a clonar cada paquete (lento). Correr `php -d extension=zip C:\composer\composer.phar install` o habilitar `extension=zip` en el `php.ini`.
 - `php -S` no lee `.htaccess`: las rutas caen al `index.php` por el fallback del servidor embebido.
 - El sitio vive en `public/`; el CMS en `public/admin/`. No moverlos sin ajustar las rutas de los assets.
 - `APP_DEBUG=true` muestra el detalle de las excepciones: apagarlo en producción.
 - Si se cambia el usuario semilla, actualizar también la leyenda del login del CMS.
+- Asegurate de crear la base MySQL y configurar las credenciales `DB_*` antes de correr las migraciones.
+
 
 ## Pendientes
 

@@ -8,7 +8,7 @@ use Gaby\Apps\Api\Admin\Domain\Admin;
 use Gaby\Apps\Api\Admin\Domain\AdminRepositoryInterface;
 use PDO;
 
-final class SqliteAdminRepository implements AdminRepositoryInterface
+final class MysqlAdminRepository implements AdminRepositoryInterface
 {
     /** @var PDO */
     private $pdo;
@@ -41,11 +41,11 @@ final class SqliteAdminRepository implements AdminRepositoryInterface
         $statement = $this->pdo->prepare(
             'INSERT INTO admins (id, name, email, password_hash, status)
              VALUES (:id, :name, :email, :password_hash, :status)
-             ON CONFLICT(id) DO UPDATE SET
-                name = excluded.name,
-                email = excluded.email,
-                password_hash = excluded.password_hash,
-                status = excluded.status'
+             ON DUPLICATE KEY UPDATE
+                name = VALUES(name),
+                email = VALUES(email),
+                password_hash = VALUES(password_hash),
+                status = VALUES(status)'
         );
 
         $statement->execute([

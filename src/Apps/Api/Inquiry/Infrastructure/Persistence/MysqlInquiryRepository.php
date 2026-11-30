@@ -8,7 +8,7 @@ use Gaby\Apps\Api\Inquiry\Domain\Inquiry;
 use Gaby\Apps\Api\Inquiry\Domain\InquiryRepositoryInterface;
 use PDO;
 
-final class SqliteInquiryRepository implements InquiryRepositoryInterface
+final class MysqlInquiryRepository implements InquiryRepositoryInterface
 {
     /** @var PDO */
     private $pdo;
@@ -23,11 +23,11 @@ final class SqliteInquiryRepository implements InquiryRepositoryInterface
         $statement = $this->pdo->prepare(
             'INSERT INTO inquiries (id, name, email, message, created_at)
              VALUES (:id, :name, :email, :message, :created_at)
-             ON CONFLICT(id) DO UPDATE SET
-                name = excluded.name,
-                email = excluded.email,
-                message = excluded.message,
-                created_at = excluded.created_at'
+             ON DUPLICATE KEY UPDATE
+                name = VALUES(name),
+                email = VALUES(email),
+                message = VALUES(message),
+                created_at = VALUES(created_at)'
         );
 
         $statement->execute([
@@ -44,7 +44,7 @@ final class SqliteInquiryRepository implements InquiryRepositoryInterface
      */
     public function findAll(): array
     {
-        $rows = $this->pdo->query('SELECT * FROM inquiries ORDER BY rowid DESC')->fetchAll();
+        $rows = $this->pdo->query('SELECT * FROM inquiries ORDER BY created_at DESC')->fetchAll();
 
         return array_map([$this, 'hydrate'], $rows);
     }

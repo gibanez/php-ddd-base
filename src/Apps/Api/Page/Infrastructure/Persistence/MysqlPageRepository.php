@@ -8,7 +8,7 @@ use Gaby\Apps\Api\Page\Domain\Page;
 use Gaby\Apps\Api\Page\Domain\PageRepositoryInterface;
 use PDO;
 
-final class SqlitePageRepository implements PageRepositoryInterface
+final class MysqlPageRepository implements PageRepositoryInterface
 {
     /** @var PDO */
     private $pdo;
@@ -41,7 +41,7 @@ final class SqlitePageRepository implements PageRepositoryInterface
      */
     public function findAll(): array
     {
-        $rows = $this->pdo->query('SELECT * FROM pages ORDER BY rowid ASC')->fetchAll();
+        $rows = $this->pdo->query('SELECT * FROM pages ORDER BY title ASC')->fetchAll();
 
         return array_map([$this, 'hydrate'], $rows);
     }
@@ -67,11 +67,11 @@ final class SqlitePageRepository implements PageRepositoryInterface
         $statement = $this->pdo->prepare(
             'INSERT INTO pages (id, slug, title, body, status)
              VALUES (:id, :slug, :title, :body, :status)
-             ON CONFLICT(id) DO UPDATE SET
-                slug = excluded.slug,
-                title = excluded.title,
-                body = excluded.body,
-                status = excluded.status'
+             ON DUPLICATE KEY UPDATE
+                slug = VALUES(slug),
+                title = VALUES(title),
+                body = VALUES(body),
+                status = VALUES(status)'
         );
 
         $statement->execute([

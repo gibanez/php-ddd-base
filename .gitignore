@@ -7,10 +7,9 @@
 /.env.*
 !/.env.example
 
-# Base de datos y archivos no públicos
-/storage/*.sqlite
-/storage/*.sqlite3
-/storage/*.db
+# Archivos no públicos / runtime
+/storage/*
+!/storage/.gitkeep
 
 # Deploy / paquetes
 /deploy/
